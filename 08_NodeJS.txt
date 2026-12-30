@@ -1,0 +1,336 @@
+- folders in src/ :- models, routes, controllers, utils, middlewares -> protectMiddleware.ts
+- files in src/ :- app.ts
+In backend/ :- config.env and etc.
+-----------------------------
+- Package :-
+npm init -y
+npm i express cors dotenv mongoose body-parser multer jsonwebtoken bcryptjs morgan cloudinary socket.io
+npm i --save-dev nodemon
+express-validator, express-async-errors, http-errors
+-----------------------------
+TypeScript :-
+npm i --save-dev typescript @types/express @types/node ts-node
+npx tsc --init -> tsconfig.json
+
+In tsconfig.json :-
+{
+"target": "ESNext"
+"module": "ESNext"
+"rootDir": "./src"
+"outDir": "./dist"
+},
+"include": ["src/**/*.ts", "src/**/*.json", "src/**/*.js"]
+
+In package.json :-
+"type": "module",
+"dev": "nodemon --watch src --exec 'node --loader ts-node/esm' src/app.ts",
+"build": "npx tsc"
+-----------------------------
+ESLint :-
+npm install --save-dev eslint @typescript-eslint/parser @typescript-eslint/eslint-plugin prettier eslint-config-prettier eslint-plugin-prettier eslint-define-config eslint-plugin-node eslint-config-airbnb eslint-plugin-import globals
+
+npx eslint --init -> eslint.config.mjs
+
+-----------------------------------------------------------------------------------------------
+Node.js is a JavaScript runtime environment built on google's V8 engine.
+
+Frontend ⇆ API ⇆ Backend
+
+Use Cases :-
+fs, Databases, APIs, Authentication, Payment, Real-time Chat app (WhatsApp), WebSockets, Live notifications and updates
+
+To init npm -> npm init -y
+
+- Static website -> html, css, js (fixed content)
+- Dynamic website -> database, backend (node.js)
+- API -> system for data exchange
+- Use the following response format to send responses to the client :-
+
+### For POST, PUT, PATCH, and DELETE APIs ###
+{
+  success: boolean,
+  message: string,
+  data?: any
+}
+
+### For GET APIs ###
+{
+  success: boolean,
+  data: any
+}
+
+* Object.assign(target, source); -> copies properties from source object into a target object.
+
+---------------------------------------- Express ----------------------------------------------
+req.body
+req.params.id
+req.query
+req.file or req.files
+
+*------------ Routes, Controllers --------------*
+- 1. app.use('/', router);  &  1. const router = express.Router();  2. router.get('/')  OR  router.route('/').get()  &  3. module.exports = router;
+- Handler Function -> Controller kahevay.
+- router.param -> Param Middleware -> router mate Middleware. -> (req, res, next, val) => {}
+- router.post('/', middleware, controller)
+- Only if we want to set node environment from terminal -> export NODE_ENV=development && nodemon index.js
+- To inject .env file -> At the very top of server.js file -> require('dotenv').config(); -> process.env.PORT
+- config package -> To set the default configuration files. In config folder -> default.json, development.json & production.json -> config.get('')
+
+*------------ Express Middleware ---------------*
+Middleware (Stays in the middle of the req and res) :-
+1. app.use(express.json()); -> Body Parser (POST request ma body ma json data send karva mate.)
+2. app.use(morgan('dev')); -> HTTP request logger middleware
+3. app.use(express.static('public'));
+4. app.use('/', router);
+
+* Security Middlewares :-
+express-rate-limit -> app.use('/api', limiter)
+helmet -> app.use(helmet())
+hpp -> app.use(hpp())
+cors -> app.use(cors())
+express-mongo-sanitize -> app.use(mongoSanitize())
+xss-clean -> app.use(xss())
+
+*------------ Error Handling -------------------*
+app.all('*', (req, res, next)=>{}) -> Middleware to handle all undefined routes.
+app.use((err, req, res, next)=>{}) -> Global Error Handling Middleware.
+
+next(err) -> Pass the error to the next error-handling middleware.
+Async functions return promises.
+
+Unhandled rejections -> DB Connection error -> process.on('unhandledRejection')
+Uncaught exceptions -> console.log(x) -> Put on top of app -> process.on('uncaughtException')
+
+*------------ Asynchronous Code ----------------*
+
+1. Callbacks -> () => {}
+2. Promises -> const p = new Promise((resolve, reject) => { setTimeout(); }) & p.then().then().catch();
+3. Async/Await -> async & await ni andar try & catch
+
+- fetch & setTimeout -> Built-in Browser APIs
+
+---------------------------------------- MongoDB ----------------------------------------------
+Database -> Collection (Table) -> Document (Row - Record) -> Field (Column)
+show dbs, use admin, db.tours.insertMany([{},{}]), db.tours.insertOne(), db.tours.find(),quit()
+cloud-Hosted Database -> MongoDB Atlas, can connect with compass & mongosh
+process.argv[2] -> To add or remove tours via terminal using command.
+
+*----------------------- Mongoose ------------------------------*
+mongoose is a powerful, schema-based MongoDB ODM (Object Data Modeling) library for Node.js :-
+mongoose lets you define a schema for your collections
+mongoose.connect('url'); // In server.js file.
+
+*----------------------- Schema & Model ------------------------*
+1. const tourSchema = new mongoose.Schema();
+2. const Tour = mongoose.model('<model>', Schema); -> To access Tour -> req.tour
+3. Tour.create(req.body);     OR     3. let tour = new Tour();  &  await tour.save();  &  res.send(tour);
+
+* Everything that describes the structure and behavior of your documents belongs on the schema:-
+✅ Fields
+✅ Validation
+✅ Indexes
+✅ Middleware (pre, post)
+✅ Instance methods
+✅ Static methods
+✅ Virtuals
+
+*----------------------- Queries (CRUD) ------------------------*
+* model is used to perform operations:-
+
+await Tour.create()
+await Tour.find() -> All tours
+await Tour.findOne({ email })
+await Tour.findById()
+await Tour.findByIdAndUpdate(id, {}, { returnDocument: 'after', runValidators: true })
+await Tour.findByIdAndDelete()
+await Tour.deleteMany()
+
+*----------------------- Query Helpers -------------------------*
+• FILTERING            → Tour.find({ name: '', rating: 5 })
+
+• SEARCHING            → Tour.find({
+  (search or q)           $or: [
+                              { name: { $regex: search, $options: "i" } },
+                              { author: { $regex: search, $options: "i" } }
+                            ]
+                          })
+
+• FIELD LIMITING       → Tour.select({ name: 1, author: 1 }) or Tour.select("name author")
+  (fields)
+
+• SORTING              → Tour.sort({ name: 1 })
+  (sort)
+
+• PAGINATION           → Tour.skip((page - 1) * limit).limit(limit)
+  (page, limit)
+
+• TOTAL DOCUMENT COUNT → Tour.countDocuments()
+
+*----------------------- Query Operators -----------------------*
+=> Comparison Operators
+$eq, $ne
+$gt, $gte -> { price: {$gte: 15} }
+$lt, $lte
+$in, $nin -> In this Array -> { $in: ['frontend', 'backend'] } -> One type of logical or.
+
+find({ tags: ['frontend', 'backend'] }) -> One type of logical and.
+
+=> Logical Operators (passing an array of filter objects)
+{
+  $or: [ {}, {} ],
+}
+
+{
+  $and: [ {}, {} ]
+}
+
+*----------------------- MVC Architecture ----------------------*
+Model -> Business logic -> Schema & model
+View -> Presentation logic
+Controller -> Application logic (Handler Functions)
+
+*----------------------- Query String --------------------------*
+Tour.find().where('duration').equals(5)
+
+const query = Tour.find(queryObj);
+const tours = await query;
+
+Virtual properties -> userSchema.virtual().get() -> To calculate duration in weeks.
+
+*--------------- Populate (Join-like feature) ------------------*
+
+1. Using References (Population) -> type, ref   &   populate
+
+***** Course namna collection ma author field add karvani.
+
+author: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: 'Author'
+}
+
+***** Course Collection ma Query fire kar tyare populate no use karvano jethi author field ma author ni details load thay jaay.
+
+Course.populate('author', 'name') -> Wants only name
+
+*----------------------------------------*
+2. Using Embedded Documents (Embedding)
+
+***** Course namna collection ma author field add karvani.
+
+author: authorSchema
+
+*----------------------------------------*
+
+***** To explicitly create MongoDB ObjectId without saving anything to the database :-
+
+const userId = new mongoose.Types.ObjectId(req.user.id);
+
+***** To check formId is a valid MongoDB ObjectId format before use it in a query :-
+
+mongoose.Types.ObjectId.isValid(formId)
+
+*--------------- Middleware (Hooks) ----------------------------*
+
+Middleware (Stays in the middle of the req and res) :-
+- Useful for logging, hashing passwords, or validation logic.
+1. Document
+2. Query
+3. Aggregate
+
+1. Document Middleware:- (runs before .save() and .create())
+- tourSchema.pre('save') -> (pre runs before & post runs after, DOCUMENT IS EXECUTED.)
+
+2. Query Middleware:-
+- tourSchema.pre('find') -> (pre runs before & post runs after, QUERY IS EXECUTED.)
+
+3. Aggregation Middleware:-
+- tourSchema.pre('aggregate') -> (pre runs before & post runs after, AGGREGATION.)
+
+*----------------------------------------*
+Schema (Blueprint)
+        ↓
+Model (Class)
+        ↓
+Documents (Objects)
+
+1. Instance Method :- A function that is available in an individual document par (record)
+- this keyword to access the current document
+- userSchema.methods.sayHello = function () {}
+
+2. Virtuals are calculated (computed) fields that are not stored in MongoDB. -> user.fullName
+- userSchema.virtual('fullName').get(function() {});
+
+3. Statics -> model (collection) par lage. -> User.findByEmail
+- userSchema.statics.findByEmail = function(email) {};
+
+*------------------------- Authentication ----------------------*
+"Who are you"
+
+Do encryption in Model.js file
+this.isModified('password') -> mongoose offers isModified property.
+
+passport -> Local, OAuth
+bcryptjs -> To encrypt password
+
+1. User login kare etle Server generates & sends the token to the client & client stores it in a secure httpOnly cookie.
+2. Access : GET + token send to server -> user -> Protected Route (req.user.role)
+
+* jsonwebtoken (JWT) -> Long string that identifies a user :-
+- Header + Payload + SecretKey => Signature.
+
+* Cookie :-
+- Small piece of text that server sends to the client & client send back to server with every future req.
+
+* Protected Route :-
+router.get('/', authController.protect, tourController.getAllTours);
+
+Authenticated User hoy -> LoggedIn User hoy to j badha tours aapvana.
+
+User ne logout karva mate cookie ma je token hoy ene expire kari nakhvanu.
+
+*----------------------------------------*
+const token = jwt.sign({ _id: user._id }, 'secretKey');
+res.cookie('jwt', token, cookieOptions)
+
+// protect middleware ma token ne cookies mathi levanu, verify karvanu, request object ma user add karvano -> req.user ma -> { _id: '684f2d9a1c3b7e4a8f123456' }
+jwt.verify(token, process.env.JWT_SECRET)
+
+*------------------------- Authorization -----------------------*
+"What are you allowed to do?"
+RBAC (Role-based access control) -> token sign kar tyare isAdmin property add kari devani. (From schema)
+
+1. Schema :-
+{ isAdmin: Boolean }
+
+2. Middleware Function :-
+if (!req.user.isAdmin) return res.status(403).send('Access denied.');
+
+3. Routes :-
+router.delete('/', admin, authController );
+
+*------------------------- Password Reset ----------------------*
+=> Forgot password (POST) & Reset password (PATCH)
+- user forgot password -> email add karshe -> email per token jashe -> token thi new password.
+- crypto -> Built in node module to generate hashedToken.
+
+First design with a pen & paper what you are going to do.
+
+*------------------------- Advanced Features -------------------*
+1. multer :- (node.js middleware for handling file uploads)
+const multer = require('multer');
+const sharp = require('sharp'); -> To Resize the image
+
+multerStorage
+multerFilter
+upload
+
+exports.uploadUserPhoto = upload.single('photo')   Or   upload.fields([])
+exports.resizeUserPhoto
+
+2. Email :- nodemailer
+- transporter
+- sendEmail
+
+---------------------------------------------------------------
+Use module.exports = ...  when exporting a single thing (function/class/object).
+Use exports.name = ...  when exporting multiple named things.
